@@ -1,0 +1,18 @@
+PROMPT 1 — Generación del código base secuencial
+
+Genera un programa en C++ puramente secuencial para un proyecto de programación paralela.
+El programa debe realizar dos tareas principales:
+
+Tarea A:
+Generar una imagen de alta resolución del conjunto de Mandelbrot.
+
+Tarea B:
+Aplicar un filtro de convolución 2D pesado sobre la imagen generada, preferentemente un desenfoque Gaussiano con radio configurable.
+
+Requisitos:
+- El código debe ser completamente secuencial, sin OpenMP ni hilos.
+- Debe medir por separado el tiempo de generación del fractal y el tiempo del filtro de convolución.
+- Debe guardar la imagen original y la imagen filtrada en formato PPM para evitar dependencias externas.
+- Debe aceptar parámetros desde consola: ancho, alto, iteraciones máximas, radio del filtro y prefijo de salida.
+- Debe estar escrito en C++17.
+- Debe ser claro, comentado y fácil de paralelizar posteriormente con OpenMP.

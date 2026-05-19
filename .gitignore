@@ -1,0 +1,17 @@
+# Compiled binaries
+sequential
+ai_baseline_openmp
+optimized_openmp
+*.o
+*.out
+*.exe
+
+# Generated images
+*.ppm
+
+# Python virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
