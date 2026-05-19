@@ -353,7 +353,7 @@ std::vector<long long> histogram_local(const Image& image) {
 // posiciones cercanas dentro de la misma línea de caché.
 // ------------------------------------------------------------
 struct ThreadCounter {
-    long long value;
+    volatile long long value;
 };
 
 // ------------------------------------------------------------
@@ -362,7 +362,7 @@ struct ThreadCounter {
 // varios contadores compartan la misma línea de caché.
 // ------------------------------------------------------------
 struct alignas(64) PaddedThreadCounter {
-    long long value;
+    volatile long long value;
     char padding[64 - sizeof(long long)];
 };
 
@@ -463,7 +463,7 @@ void run_histogram_and_false_sharing_tests(
     std::cout << "Histograma critical: " << critical_time << " s, total=" << sum_critical << "\n";
     std::cout << "Histograma local:    " << local_time << " s, total=" << sum_local << "\n";
 
-    int false_sharing_iterations = 100000000;
+    int false_sharing_iterations = 50000000;
 
     auto f1 = std::chrono::high_resolution_clock::now();
     long long total_false = false_sharing_test(false_sharing_iterations);
