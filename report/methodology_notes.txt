@@ -1,0 +1,16 @@
+Metodología - Experimentos de Scheduler
+
+En esta etapa se evaluó el rendimiento de la Tarea A, correspondiente a la generación del conjunto de Mandelbrot, usando diferentes planificadores de OpenMP.
+
+Los schedulers evaluados fueron:
+- default
+- static
+- dynamic
+- guided
+
+Para static, dynamic y guided se probaron diferentes tamaños de bloque:
+1, 2, 4, 8, 16, 32 y 64.
+
+Cada configuración se ejecutó tres veces para reducir el efecto de variaciones temporales del sistema operativo. El tiempo principal de comparación fue el tiempo de la Tarea A, ya que esta es la sección donde el costo por iteración puede variar entre píxeles.
+
+La razón de evaluar diferentes schedulers es que el conjunto de Mandelbrot tiene carga irregular: algunos píxeles escapan rápidamente y otros requieren muchas iteraciones. Por eso, un scheduler dinámico o guiado puede mejorar el balanceo de carga en comparación con una distribución estática.

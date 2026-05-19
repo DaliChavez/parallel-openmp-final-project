@@ -29,3 +29,15 @@ Requisitos:
 - Permitir elegir el número de hilos mediante un argumento de consola.
 - No aplicar todavía optimizaciones avanzadas como schedulers dinámicos, reducción, histogramas o afinidad.
 - El resultado debe servir como línea base paralela inicial generada por IA.
+
+PROMPT 3 — Experimentos de planificación OpenMP
+
+Modifica el programa paralelo con OpenMP para permitir evaluar diferentes planificadores en la tarea de generación del conjunto de Mandelbrot.
+
+Requisitos:
+- Permitir seleccionar el scheduler desde línea de comandos.
+- Soportar los schedulers: default, static, dynamic y guided.
+- Permitir configurar el tamaño de bloque o chunk size.
+- Medir de forma separada el tiempo de la Tarea A.
+- Mantener la convolución paralela, pero el análisis principal debe enfocarse en Mandelbrot.
+- Imprimir una línea CSV con los resultados para poder graficarlos posteriormente.
