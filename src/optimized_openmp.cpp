@@ -243,6 +243,252 @@ void save_ppm(const std::string& filename, const Image& image, int width, int he
     }
 }
 
+// ------------------------------------------------------------
+// Convierte un pixel RGB a una intensidad entre 0 y 255.
+// Se usa una aproximación clásica de luminancia.
+// ------------------------------------------------------------
+int pixel_intensity(const Pixel& p) {
+    int intensity = static_cast<int>(
+        0.299 * p.r + 0.587 * p.g + 0.114 * p.b
+    );
+
+    return std::clamp(intensity, 0, 255);
+}
+
+// ------------------------------------------------------------
+// Histograma usando #pragma omp atomic.
+//
+// Ventaja:
+// - Correcto.
+// - Fácil de implementar.
+//
+// Desventaja:
+// - Puede ser lento porque muchos hilos actualizan las mismas
+//   posiciones del histograma compartido.
+// ------------------------------------------------------------
+std::vector<long long> histogram_atomic(const Image& image) {
+    std::vector<long long> hist(256, 0);
+
+    #pragma omp parallel for schedule(static)
+    for (int i = 0; i < static_cast<int>(image.size()); ++i) {
+        int bin = pixel_intensity(image[i]);
+
+        #pragma omp atomic
+        hist[bin]++;
+    }
+
+    return hist;
+}
+
+// ------------------------------------------------------------
+// Histograma usando #pragma omp critical.
+//
+// Ventaja:
+// - Correcto.
+//
+// Desventaja:
+// - Generalmente más lento que atomic porque la sección crítica
+//   serializa completamente las actualizaciones.
+// ------------------------------------------------------------
+std::vector<long long> histogram_critical(const Image& image) {
+    std::vector<long long> hist(256, 0);
+
+    #pragma omp parallel for schedule(static)
+    for (int i = 0; i < static_cast<int>(image.size()); ++i) {
+        int bin = pixel_intensity(image[i]);
+
+        #pragma omp critical
+        {
+            hist[bin]++;
+        }
+    }
+
+    return hist;
+}
+
+// ------------------------------------------------------------
+// Histograma con variables locales por hilo.
+//
+// Cada hilo acumula su propio histograma privado.
+// Al final, los histogramas locales se combinan en un único
+// histograma global.
+//
+// Esta versión reduce la sincronización durante el procesamiento
+// principal de píxeles.
+// ------------------------------------------------------------
+std::vector<long long> histogram_local(const Image& image) {
+    int num_threads = omp_get_max_threads();
+
+    std::vector<std::vector<long long>> local_hists(
+        num_threads,
+        std::vector<long long>(256, 0)
+    );
+
+    #pragma omp parallel
+    {
+        int tid = omp_get_thread_num();
+        std::vector<long long>& local = local_hists[tid];
+
+        #pragma omp for schedule(static)
+        for (int i = 0; i < static_cast<int>(image.size()); ++i) {
+            int bin = pixel_intensity(image[i]);
+            local[bin]++;
+        }
+    }
+
+    std::vector<long long> hist(256, 0);
+
+    for (int t = 0; t < num_threads; ++t) {
+        for (int b = 0; b < 256; ++b) {
+            hist[b] += local_hists[t][b];
+        }
+    }
+
+    return hist;
+}
+
+// ------------------------------------------------------------
+// Estructura sin padding.
+// Puede provocar false sharing si varios hilos escriben en
+// posiciones cercanas dentro de la misma línea de caché.
+// ------------------------------------------------------------
+struct ThreadCounter {
+    long long value;
+};
+
+// ------------------------------------------------------------
+// Estructura con padding.
+// Se alinea a 64 bytes para reducir la probabilidad de que
+// varios contadores compartan la misma línea de caché.
+// ------------------------------------------------------------
+struct alignas(64) PaddedThreadCounter {
+    long long value;
+    char padding[64 - sizeof(long long)];
+};
+
+// ------------------------------------------------------------
+// Prueba artificial de false sharing.
+//
+// Cada hilo escribe repetidamente en su propio contador.
+// Como los contadores están contiguos, varios pueden caer en la
+// misma línea de caché, generando invalidaciones frecuentes.
+// ------------------------------------------------------------
+long long false_sharing_test(int iterations) {
+    int num_threads = omp_get_max_threads();
+    std::vector<ThreadCounter> counters(num_threads);
+
+    for (int i = 0; i < num_threads; ++i) {
+        counters[i].value = 0;
+    }
+
+    #pragma omp parallel
+    {
+        int tid = omp_get_thread_num();
+
+        for (int i = 0; i < iterations; ++i) {
+            counters[tid].value++;
+        }
+    }
+
+    long long total = 0;
+    for (const auto& c : counters) {
+        total += c.value;
+    }
+
+    return total;
+}
+
+// ------------------------------------------------------------
+// Prueba con padding para reducir false sharing.
+// ------------------------------------------------------------
+long long padded_false_sharing_test(int iterations) {
+    int num_threads = omp_get_max_threads();
+    std::vector<PaddedThreadCounter> counters(num_threads);
+
+    for (int i = 0; i < num_threads; ++i) {
+        counters[i].value = 0;
+    }
+
+    #pragma omp parallel
+    {
+        int tid = omp_get_thread_num();
+
+        for (int i = 0; i < iterations; ++i) {
+            counters[tid].value++;
+        }
+    }
+
+    long long total = 0;
+    for (const auto& c : counters) {
+        total += c.value;
+    }
+
+    return total;
+}
+
+// ------------------------------------------------------------
+// Ejecuta y mide todos los métodos de histograma y false sharing.
+// ------------------------------------------------------------
+void run_histogram_and_false_sharing_tests(
+    const Image& image,
+    int num_threads
+) {
+    std::cout << "\nPruebas de histograma y sincronizacion:\n";
+
+    auto h1 = std::chrono::high_resolution_clock::now();
+    auto hist_atomic = histogram_atomic(image);
+    auto h2 = std::chrono::high_resolution_clock::now();
+
+    auto hist_critical = histogram_critical(image);
+    auto h3 = std::chrono::high_resolution_clock::now();
+
+    auto hist_local = histogram_local(image);
+    auto h4 = std::chrono::high_resolution_clock::now();
+
+    double atomic_time = std::chrono::duration<double>(h2 - h1).count();
+    double critical_time = std::chrono::duration<double>(h3 - h2).count();
+    double local_time = std::chrono::duration<double>(h4 - h3).count();
+
+    long long sum_atomic = 0;
+    long long sum_critical = 0;
+    long long sum_local = 0;
+
+    for (int i = 0; i < 256; ++i) {
+        sum_atomic += hist_atomic[i];
+        sum_critical += hist_critical[i];
+        sum_local += hist_local[i];
+    }
+
+    std::cout << "Histograma atomic:   " << atomic_time << " s, total=" << sum_atomic << "\n";
+    std::cout << "Histograma critical: " << critical_time << " s, total=" << sum_critical << "\n";
+    std::cout << "Histograma local:    " << local_time << " s, total=" << sum_local << "\n";
+
+    int false_sharing_iterations = 100000000;
+
+    auto f1 = std::chrono::high_resolution_clock::now();
+    long long total_false = false_sharing_test(false_sharing_iterations);
+    auto f2 = std::chrono::high_resolution_clock::now();
+
+    long long total_padded = padded_false_sharing_test(false_sharing_iterations);
+    auto f3 = std::chrono::high_resolution_clock::now();
+
+    double false_time = std::chrono::duration<double>(f2 - f1).count();
+    double padded_time = std::chrono::duration<double>(f3 - f2).count();
+
+    std::cout << "\nPrueba artificial de false sharing:\n";
+    std::cout << "Sin padding: " << false_time << " s, total=" << total_false << "\n";
+    std::cout << "Con padding: " << padded_time << " s, total=" << total_padded << "\n";
+
+    std::cout << "\nCSV_HIST:\n";
+    std::cout << num_threads << ","
+              << atomic_time << ","
+              << critical_time << ","
+              << local_time << ","
+              << false_time << ","
+              << padded_time
+              << "\n";
+}
+
 Config parse_args(int argc, char* argv[]) {
     Config cfg;
 
@@ -352,6 +598,8 @@ int main(int argc, char* argv[]) {
                   << save_time << ","
                   << total_time
                   << "\n\n";
+
+        run_histogram_and_false_sharing_tests(blurred, cfg.num_threads);
 
         std::cout << "Archivos generados:\n";
         std::cout << original_file << "\n";

@@ -41,3 +41,17 @@ Requisitos:
 - Medir de forma separada el tiempo de la Tarea A.
 - Mantener la convolución paralela, pero el análisis principal debe enfocarse en Mandelbrot.
 - Imprimir una línea CSV con los resultados para poder graficarlos posteriormente.
+
+PROMPT 4 — Histograma, sincronización y false sharing
+
+Extiende el programa OpenMP optimizado para calcular un histograma de colores sobre la imagen final.
+
+Requisitos:
+- Implementar un histograma de intensidad de 256 posiciones.
+- Comparar una versión usando #pragma omp atomic.
+- Comparar una versión usando #pragma omp critical.
+- Comparar una versión usando histogramas locales por hilo.
+- Agregar una prueba que permita observar posible false sharing usando arreglos compartidos por hilo.
+- Agregar una versión con padding para reducir false sharing.
+- Medir el tiempo de cada implementación de histograma.
+- Imprimir los resultados en formato CSV.

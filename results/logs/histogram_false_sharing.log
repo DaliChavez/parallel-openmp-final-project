@@ -1,0 +1,36 @@
+========================================
+Proyecto Final - OpenMP Scheduler Test
+========================================
+Width:       1920
+Height:      1080
+Max iter:    500
+Blur radius: 3
+Threads:     8
+Scheduler:   dynamic
+Chunk size:  1
+Output:      images/hist_test
+
+Resultados de tiempo:
+Tarea A - Mandelbrot: 0.127907 s
+Tarea B - Convolucion: 0.0567819 s
+Guardado de imagenes: 0.22081 s
+Tiempo total: 0.405499 s
+
+CSV:
+1920,1080,500,3,8,dynamic,1,0.127907,0.0567819,0.22081,0.405499
+
+
+Pruebas de histograma y sincronizacion:
+Histograma atomic:   0.0293642 s, total=2073600
+Histograma critical: 0.227517 s, total=2073600
+Histograma local:    0.00106142 s, total=2073600
+
+Prueba artificial de false sharing:
+Sin padding: 2.928e-06 s, total=800000000
+Con padding: 7.963e-06 s, total=800000000
+
+CSV_HIST:
+8,0.0293642,0.227517,0.00106142,2.928e-06,7.963e-06
+Archivos generados:
+images/hist_test_mandelbrot.ppm
+images/hist_test_blurred.ppm

@@ -14,3 +14,26 @@ Para static, dynamic y guided se probaron diferentes tamaños de bloque:
 Cada configuración se ejecutó tres veces para reducir el efecto de variaciones temporales del sistema operativo. El tiempo principal de comparación fue el tiempo de la Tarea A, ya que esta es la sección donde el costo por iteración puede variar entre píxeles.
 
 La razón de evaluar diferentes schedulers es que el conjunto de Mandelbrot tiene carga irregular: algunos píxeles escapan rápidamente y otros requieren muchas iteraciones. Por eso, un scheduler dinámico o guiado puede mejorar el balanceo de carga en comparación con una distribución estática.
+
+Metodología - Histograma y sincronización
+
+Después de aplicar el filtro de convolución, se calculó un histograma de intensidad de la imagen final. La intensidad se obtuvo a partir de los canales RGB mediante una aproximación de luminancia.
+
+Se compararon tres implementaciones:
+
+1. Histograma con atomic:
+   Cada hilo actualiza directamente el histograma global usando #pragma omp atomic.
+
+2. Histograma con critical:
+   Cada hilo actualiza el histograma global dentro de una sección crítica.
+
+3. Histograma local:
+   Cada hilo mantiene su propio histograma privado y al final los resultados se combinan.
+
+La versión local busca reducir el costo de sincronización, ya que evita que todos los hilos compitan constantemente por las mismas posiciones del histograma compartido.
+
+Metodología - False sharing
+
+Además del histograma, se agregó una prueba artificial para observar el efecto de false sharing. En la primera versión, cada hilo actualiza un contador propio dentro de un arreglo compartido, pero los contadores se encuentran contiguos en memoria. Esto puede provocar que varios hilos modifiquen datos ubicados en la misma línea de caché.
+
+Para comparar, se implementó una versión con padding usando alignas(64), de manera que cada contador quede separado en una línea de caché diferente. Si la versión con padding resulta más rápida, esto indica que probablemente existía false sharing en la versión sin padding.
