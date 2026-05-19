@@ -16,3 +16,16 @@ Requisitos:
 - Debe aceptar parámetros desde consola: ancho, alto, iteraciones máximas, radio del filtro y prefijo de salida.
 - Debe estar escrito en C++17.
 - Debe ser claro, comentado y fácil de paralelizar posteriormente con OpenMP.
+
+PROMPT 2 — Línea base paralela generada con IA
+
+A partir del código secuencial en C++ que genera una imagen del conjunto de Mandelbrot y posteriormente aplica un filtro Gaussiano 2D, paraleliza el programa usando OpenMP.
+
+Requisitos:
+- Mantener la misma lógica del programa secuencial.
+- Paralelizar la generación del Mandelbrot usando #pragma omp parallel for.
+- Paralelizar la convolución 2D usando #pragma omp parallel for.
+- Medir por separado el tiempo de la Tarea A y la Tarea B.
+- Permitir elegir el número de hilos mediante un argumento de consola.
+- No aplicar todavía optimizaciones avanzadas como schedulers dinámicos, reducción, histogramas o afinidad.
+- El resultado debe servir como línea base paralela inicial generada por IA.
