@@ -30,3 +30,6 @@ results/logs/vectorization_report.log
 
 # Temporary thread benchmark logs
 results/logs/thread_scaling_*.log
+
+# Temporary affinity benchmark logs
+results/logs/affinity_*.log

@@ -67,3 +67,17 @@ Requisitos:
 - Mantener un caso especial para los bordes de la imagen.
 - Compilar con banderas de optimización y reporte de vectorización.
 - Guardar evidencia de que el compilador vectorizó al menos un bucle relevante.
+
+PROMPT 6 — Afinidad de hilos OpenMP
+
+Extiende la metodología experimental del proyecto para evaluar el efecto de la afinidad de hilos en OpenMP.
+
+Requisitos:
+- Usar las variables de entorno OMP_PROC_BIND y OMP_PLACES.
+- Comparar ejecución sin afinidad explícita contra configuraciones con afinidad.
+- Probar OMP_PROC_BIND=true, close y spread.
+- Probar OMP_PLACES=cores y threads.
+- Usar la mejor configuración previa de hilos, scheduler y chunk size.
+- Guardar los resultados en CSV.
+- Generar una gráfica comparativa.
+- Documentar si la afinidad mejoró o no el rendimiento.

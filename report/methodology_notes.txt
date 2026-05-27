@@ -73,3 +73,19 @@ S(N) = 1 / ((1 - P) + P / N)
 donde P representa la fracción paralelizable del programa. A partir del mejor speedup medido se estimó P y se calculó el límite teórico de aceleración cuando el número de hilos tiende a infinito.
 
 Este análisis permite explicar por qué el programa no obtiene una aceleración lineal perfecta y por qué agregar más hilos después de cierto punto puede degradar el rendimiento.
+
+Metodología - Afinidad de hilos
+
+Para evaluar el efecto de la afinidad de hilos, se utilizaron las variables de entorno de OpenMP OMP_PROC_BIND y OMP_PLACES. Estas variables permiten controlar cómo se asignan los hilos a los recursos de procesamiento.
+
+Se comparó la ejecución normal sin afinidad explícita contra diferentes configuraciones:
+
+- OMP_PROC_BIND=true con OMP_PLACES=cores
+- OMP_PROC_BIND=close con OMP_PLACES=cores
+- OMP_PROC_BIND=spread con OMP_PLACES=cores
+- OMP_PROC_BIND=close con OMP_PLACES=threads
+- OMP_PROC_BIND=spread con OMP_PLACES=threads
+
+Las pruebas se realizaron usando la mejor configuración encontrada anteriormente: 10 hilos, scheduler dynamic y chunk size 1. Cada configuración se ejecutó cinco veces y se calculó el promedio del tiempo total.
+
+El objetivo fue observar si anclar los hilos a núcleos o threads específicos mejora el aprovechamiento de caché y reduce la migración de hilos. En entornos virtualizados como WSL, el efecto puede ser menor o variable, por lo que los resultados se interpretaron empíricamente.
