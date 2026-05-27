@@ -55,3 +55,21 @@ El speedup se calculó usando la fórmula:
 Speedup = T1 / Tp
 
 donde T1 es el tiempo promedio con un hilo y Tp es el tiempo promedio usando p hilos.
+
+Metodología - Ley de Amdahl y punto de degradación
+
+Después de obtener los tiempos promedio desde 1 hilo hasta el doble de núcleos lógicos, se calculó el speedup usando la fórmula:
+
+Speedup = T1 / Tp
+
+donde T1 representa el tiempo promedio con un hilo y Tp el tiempo promedio usando p hilos.
+
+Posteriormente se identificó el punto de mejor speedup medido y el primer punto posterior donde el rendimiento dejó de mejorar. Este punto se considera evidencia del overhead producido por el sistema, la planificación de hilos, el acceso a memoria y la sobrecarga de coordinación.
+
+Para estimar el límite práctico de la Ley de Amdahl, se utilizó la fórmula:
+
+S(N) = 1 / ((1 - P) + P / N)
+
+donde P representa la fracción paralelizable del programa. A partir del mejor speedup medido se estimó P y se calculó el límite teórico de aceleración cuando el número de hilos tiende a infinito.
+
+Este análisis permite explicar por qué el programa no obtiene una aceleración lineal perfecta y por qué agregar más hilos después de cierto punto puede degradar el rendimiento.

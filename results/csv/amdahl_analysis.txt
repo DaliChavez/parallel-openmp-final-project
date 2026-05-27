@@ -1,0 +1,20 @@
+Amdahl Analysis
+================
+
+Base time with 1 thread: 1.098360 s
+Best measured speedup: 2.722424x
+Best thread count: 10
+Best average total time: 0.403449 s
+
+First degradation point after best result:
+Threads: 11
+Average total time: 0.429213 s
+Speedup: 2.559011x
+
+Estimated Amdahl parameters:
+Estimated parallel fraction P: 0.702978
+Estimated serial fraction 1-P: 0.297022
+Theoretical Amdahl speedup limit: 3.366754x
+
+Interpretation:
+The measured speedup does not grow linearly because part of the program remains serial and because parallel execution introduces overhead. After the best thread count, additional threads increase scheduling, memory, synchronization, and operating-system overhead, so performance stops improving and may degrade.
