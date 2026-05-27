@@ -55,3 +55,15 @@ Requisitos:
 - Agregar una versión con padding para reducir false sharing.
 - Medir el tiempo de cada implementación de histograma.
 - Imprimir los resultados en formato CSV.
+
+PROMPT 5 — Vectorización / SPMD en convolución
+
+Modifica el filtro de convolución 2D del programa OpenMP para mejorar la vectorización del bucle más interno.
+
+Requisitos:
+- Mantener la paralelización OpenMP en el ciclo externo.
+- Reestructurar la convolución para que los píxeles interiores eviten el uso de clamp dentro del bucle más interno.
+- Agregar #pragma omp simd con reduction para los acumuladores RGB.
+- Mantener un caso especial para los bordes de la imagen.
+- Compilar con banderas de optimización y reporte de vectorización.
+- Guardar evidencia de que el compilador vectorizó al menos un bucle relevante.

@@ -182,6 +182,65 @@ std::vector<double> create_gaussian_kernel(int radius) {
     return kernel;
 }
 
+// ------------------------------------------------------------
+// Convolución para bordes usando clamp.
+//
+// Esta función se usa solo para los bordes, donde el kernel
+// puede salirse de los límites de la imagen.
+// ------------------------------------------------------------
+Pixel convolve_pixel_clamped(
+    const Image& input,
+    int width,
+    int height,
+    int x,
+    int y,
+    int radius,
+    const std::vector<double>& kernel
+) {
+    int kernel_size = 2 * radius + 1;
+
+    double acc_r = 0.0;
+    double acc_g = 0.0;
+    double acc_b = 0.0;
+
+    for (int ky = -radius; ky <= radius; ++ky) {
+        int sample_y = std::clamp(y + ky, 0, height - 1);
+
+        for (int kx = -radius; kx <= radius; ++kx) {
+            int sample_x = std::clamp(x + kx, 0, width - 1);
+
+            int kernel_index = (ky + radius) * kernel_size + (kx + radius);
+            double weight = kernel[kernel_index];
+
+            const Pixel& p = input[sample_y * width + sample_x];
+
+            acc_r += weight * p.r;
+            acc_g += weight * p.g;
+            acc_b += weight * p.b;
+        }
+    }
+
+    return Pixel{
+        static_cast<uint8_t>(std::clamp(acc_r, 0.0, 255.0)),
+        static_cast<uint8_t>(std::clamp(acc_g, 0.0, 255.0)),
+        static_cast<uint8_t>(std::clamp(acc_b, 0.0, 255.0))
+    };
+}
+
+// ------------------------------------------------------------
+// Tarea B: Convolución 2D OpenMP + SIMD.
+//
+// Mejora aplicada:
+// 1. Se separan los canales RGB en arreglos independientes.
+//    Esto transforma la memoria de AoS a SoA:
+//
+//    AoS: RGB RGB RGB
+//    SoA: RRR GGG BBB
+//
+// 2. Los píxeles interiores se procesan sin clamp.
+// 3. El bucle más interno usa #pragma omp simd reduction.
+// 4. Los bordes se procesan aparte con clamp.
+// ------------------------------------------------------------
 Image apply_gaussian_blur_2d_openmp(
     const Image& input,
     int width,
@@ -192,42 +251,77 @@ Image apply_gaussian_blur_2d_openmp(
     std::vector<double> kernel = create_gaussian_kernel(radius);
 
     int kernel_size = 2 * radius + 1;
+    int total_pixels = width * height;
+
+    std::vector<double> red(total_pixels);
+    std::vector<double> green(total_pixels);
+    std::vector<double> blue(total_pixels);
+
+    // Separación de canales para facilitar vectorización.
+    #pragma omp parallel for schedule(static)
+    for (int i = 0; i < total_pixels; ++i) {
+        red[i] = static_cast<double>(input[i].r);
+        green[i] = static_cast<double>(input[i].g);
+        blue[i] = static_cast<double>(input[i].b);
+    }
 
     #pragma omp parallel for schedule(static)
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
 
-            double acc_r = 0.0;
-            double acc_g = 0.0;
-            double acc_b = 0.0;
+            bool is_border =
+                x < radius ||
+                x >= width - radius ||
+                y < radius ||
+                y >= height - radius;
 
-            for (int ky = -radius; ky <= radius; ++ky) {
-                int sample_y = std::clamp(y + ky, 0, height - 1);
-
-                for (int kx = -radius; kx <= radius; ++kx) {
-                    int sample_x = std::clamp(x + kx, 0, width - 1);
-
-                    int kernel_index = (ky + radius) * kernel_size + (kx + radius);
-                    double weight = kernel[kernel_index];
-
-                    const Pixel& p = input[sample_y * width + sample_x];
-
-                    acc_r += weight * p.r;
-                    acc_g += weight * p.g;
-                    acc_b += weight * p.b;
-                }
+            if (is_border) {
+                output[y * width + x] = convolve_pixel_clamped(
+                    input,
+                    width,
+                    height,
+                    x,
+                    y,
+                    radius,
+                    kernel
+                );
             }
+            else {
+                double acc_r = 0.0;
+                double acc_g = 0.0;
+                double acc_b = 0.0;
 
-            output[y * width + x] = Pixel{
-                static_cast<uint8_t>(std::clamp(acc_r, 0.0, 255.0)),
-                static_cast<uint8_t>(std::clamp(acc_g, 0.0, 255.0)),
-                static_cast<uint8_t>(std::clamp(acc_b, 0.0, 255.0))
-            };
+                for (int ky = -radius; ky <= radius; ++ky) {
+                    int image_base = (y + ky) * width + (x - radius);
+                    int kernel_base = (ky + radius) * kernel_size;
+
+                    const double* red_ptr = red.data() + image_base;
+                    const double* green_ptr = green.data() + image_base;
+                    const double* blue_ptr = blue.data() + image_base;
+                    const double* kernel_ptr = kernel.data() + kernel_base;
+
+                    #pragma omp simd reduction(+:acc_r, acc_g, acc_b)
+                    for (int k = 0; k < kernel_size; ++k) {
+                        double weight = kernel_ptr[k];
+
+                        acc_r += weight * red_ptr[k];
+                        acc_g += weight * green_ptr[k];
+                        acc_b += weight * blue_ptr[k];
+                    }
+                }
+
+                output[y * width + x] = Pixel{
+                    static_cast<uint8_t>(std::clamp(acc_r, 0.0, 255.0)),
+                    static_cast<uint8_t>(std::clamp(acc_g, 0.0, 255.0)),
+                    static_cast<uint8_t>(std::clamp(acc_b, 0.0, 255.0))
+                };
+            }
         }
     }
 
     return output;
 }
+
 
 void save_ppm(const std::string& filename, const Image& image, int width, int height) {
     std::ofstream file(filename, std::ios::binary);
