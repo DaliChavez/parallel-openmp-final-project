@@ -15,3 +15,15 @@ optimized_openmp
 # Python cache
 __pycache__/
 *.pyc
+
+# Vectorized compiled binary
+optimized_openmp_vec
+
+# Screenshot evidence kept locally for report
+images/*.png
+
+# Temporary benchmark logs
+results/logs/bench_*.log
+
+# Old vectorization report from first attempt
+results/logs/vectorization_report.log
