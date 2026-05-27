@@ -41,6 +41,7 @@ struct Config {
     std::string scheduler = "default";
     int chunk_size = 0;
     std::string output_prefix = "output_optimized";
+    bool run_extra_tests = false;
 };
 
 Pixel color_from_iterations(int iter, int max_iter) {
@@ -594,6 +595,10 @@ Config parse_args(int argc, char* argv[]) {
     if (argc >= 7) cfg.scheduler = argv[6];
     if (argc >= 8) cfg.chunk_size = std::stoi(argv[7]);
     if (argc >= 9) cfg.output_prefix = argv[8];
+    if (argc >= 10) {
+        std::string extra_mode = argv[9];
+        cfg.run_extra_tests = extra_mode == "hist";
+    }
 
     if (cfg.width <= 0 || cfg.height <= 0) {
         throw std::runtime_error("El ancho y alto deben ser mayores que cero.");
@@ -693,7 +698,9 @@ int main(int argc, char* argv[]) {
                   << total_time
                   << "\n\n";
 
-        run_histogram_and_false_sharing_tests(blurred, cfg.num_threads);
+        if (cfg.run_extra_tests) {
+            run_histogram_and_false_sharing_tests(blurred, cfg.num_threads);
+        }
 
         std::cout << "Archivos generados:\n";
         std::cout << original_file << "\n";

@@ -27,3 +27,6 @@ results/logs/bench_*.log
 
 # Old vectorization report from first attempt
 results/logs/vectorization_report.log
+
+# Temporary thread benchmark logs
+results/logs/thread_scaling_*.log

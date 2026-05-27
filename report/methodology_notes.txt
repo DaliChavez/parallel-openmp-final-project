@@ -37,3 +37,21 @@ Metodología - False sharing
 Además del histograma, se agregó una prueba artificial para observar el efecto de false sharing. En la primera versión, cada hilo actualiza un contador propio dentro de un arreglo compartido, pero los contadores se encuentran contiguos en memoria. Esto puede provocar que varios hilos modifiquen datos ubicados en la misma línea de caché.
 
 Para comparar, se implementó una versión con padding usando alignas(64), de manera que cada contador quede separado en una línea de caché diferente. Si la versión con padding resulta más rápida, esto indica que probablemente existía false sharing en la versión sin padding.
+
+Metodología - Escalabilidad por número de hilos
+
+Para evaluar la escalabilidad del programa, se ejecutó la versión optimizada desde 1 hilo hasta el doble del número de núcleos lógicos detectados por el sistema. El número de núcleos lógicos se obtuvo automáticamente mediante el comando nproc.
+
+En estas pruebas se utilizó la mejor configuración de scheduler encontrada previamente para la Tarea A:
+scheduler dynamic con chunk size 1.
+
+Cada configuración de hilos se ejecutó tres veces y posteriormente se calculó el promedio. A partir de estos datos se generaron dos gráficas:
+
+1. Tiempo de ejecución vs número de hilos.
+2. Speedup vs número de hilos.
+
+El speedup se calculó usando la fórmula:
+
+Speedup = T1 / Tp
+
+donde T1 es el tiempo promedio con un hilo y Tp es el tiempo promedio usando p hilos.
