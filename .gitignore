@@ -2,6 +2,7 @@
 sequential
 ai_baseline_openmp
 optimized_openmp
+optimized_openmp_vec
 *.o
 *.out
 *.exe
